@@ -11,16 +11,30 @@ export const CLASSES = Object.freeze([
   7.5, 10, 12.5, 15, 20, 22.5, 25, 30, 35, 40, 45, 50, 55, 60,
 ]);
 
-const CLASS_TENTHS = Object.freeze([
-  75, 100, 125, 150, 200, 225, 250, 300, 350, 400, 450, 500, 550, 600,
-]);
-
 export const CEMENT_BULK_DENSITY = 31;
 export const MAX_STEPS_UP = 3;
 export const MAX_VOLUME_M3 = 2;
 export const MAX_TOTAL_TIME_H = 6;
 export const BLOCKED_UPGRADE_CLASSES = Object.freeze([50, 55, 60]);
 export const ROUND_STEP_KG = 50;
+
+// Справочник расхода цемента, кг/м³ (как CEMENT_CONTENT в constants.py).
+export const CEMENT_CONTENT = Object.freeze({
+  7.5: 135,
+  10: 155,
+  12.5: 155,
+  15: 200,
+  20: 230,
+  22.5: 260,
+  25: 280,
+  30: 310,
+  35: 340,
+  40: 390,
+  45: 440,
+  50: 470,
+  55: 530,
+  60: 550,
+});
 
 export const VOLUME_ERROR =
   'Не удалось распознать объём. Введите число больше 0 в м³ ' +
@@ -312,24 +326,33 @@ export function validateRequest(
  * @param {unknown} volumeM3
  */
 function rawCementMassValue(source, target, volumeM3) {
-  const sourceTenths = classIndex(source);
-  const targetTenths = classIndex(target);
+  const sourceValue = ensureClass(source);
+  const targetValue = ensureClass(target);
   const volume = toDecimal(volumeM3, 'значение объёма');
   if (volume.units < 0n) {
     throw new CalcError('CALCULATION_ERROR', 'Объём не может быть отрицательным.');
   }
 
-  // 0.4 + (B2 - B1) в десятых долях кг на м³.
-  const coefficientTenths =
-    4n + BigInt(CLASS_TENTHS[targetTenths] - CLASS_TENTHS[sourceTenths]);
+  // m1 = 0.4 * B1 + (B2 - B1) * V, где B1 и B2 — расход цемента из
+  // справочника CEMENT_CONTENT (кг/м³) для исходного и целевого классов.
+  const sourceCement = CEMENT_CONTENT[sourceValue];
+  const targetCement = CEMENT_CONTENT[targetValue];
+  const scale = Math.max(1, volume.scale);
+  const units =
+    BigInt(sourceCement * 4) * 10n ** BigInt(scale - 1) +
+    BigInt(targetCement - sourceCement) *
+      volume.units *
+      10n ** BigInt(scale - volume.scale);
   return {
-    units: coefficientTenths * volume.units,
-    scale: volume.scale + 1,
+    units,
+    scale,
   };
 }
 
 /**
- * Рассчитать m1 по формуле 0.4 * V + (B2 - B1) * V (без округления).
+ * Рассчитать m1 по формуле 0.4 * B1 + (B2 - B1) * V (без округления).
+ * B1 и B2 — расход цемента из CEMENT_CONTENT (кг/м³) для исходного
+ * и целевого классов.
  * @param {unknown} source
  * @param {unknown} target
  * @param {unknown} volumeM3
