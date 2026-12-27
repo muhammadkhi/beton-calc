@@ -18,7 +18,8 @@ const CLASS_TENTHS = Object.freeze([
 export const CEMENT_BULK_DENSITY = 31;
 export const MAX_STEPS_UP = 3;
 export const MAX_VOLUME_M3 = 2;
-export const MAX_USE_TIME_H = 6;
+export const MAX_TOTAL_TIME_H = 6;
+export const BLOCKED_UPGRADE_CLASSES = Object.freeze([50, 55, 60]);
 export const ROUND_STEP_KG = 50;
 
 export const VOLUME_ERROR =
@@ -216,6 +217,15 @@ export function stepsUp(source, target) {
 export function checkUpgrade(source, target) {
   const sourceIndex = classIndex(source);
   const targetIndex = classIndex(target);
+  if (
+    targetIndex > sourceIndex &&
+    BLOCKED_UPGRADE_CLASSES.includes(CLASSES[targetIndex])
+  ) {
+    throw new CalcError(
+      'HIGH_CLASS_UPGRADE_BLOCKED',
+      'Доработка вверх на B50, B55 и B60 не выполняется',
+    );
+  }
   if (targetIndex - sourceIndex > MAX_STEPS_UP) {
     throw new CalcError(
       'TOO_MANY_STEPS_UP',
@@ -228,13 +238,29 @@ export function checkUpgrade(source, target) {
 }
 
 /**
- * Запретить доработку при V > 2 м³ И t2 > 6 ч (неравенства строгие).
+ * Сложить два десятичных значения точно.
+ * @param {{ units: bigint, scale: number }} left
+ * @param {{ units: bigint, scale: number }} right
+ * @returns {{ units: bigint, scale: number, text: string }}
+ */
+function addDecimals(left, right) {
+  const scale = Math.max(left.scale, right.scale);
+  const units =
+    left.units * 10n ** BigInt(scale - left.scale) +
+    right.units * 10n ** BigInt(scale - right.scale);
+  return { units, scale, text: formatScaled(units, scale) };
+}
+
+/**
+ * Запретить доработку при V > 2 м³ И t1 + t2 > 6 ч (неравенства строгие).
  * @param {unknown} volumeM3
  * @param {unknown} useTimeH
+ * @param {unknown} [timeSinceMixH]
  */
-export function checkVolumeAndTime(volumeM3, useTimeH) {
+export function checkVolumeAndTime(volumeM3, useTimeH, timeSinceMixH = '0') {
   const volume = toDecimal(volumeM3, 'значение объёма');
   const useTime = toDecimal(useTimeH, 'значение времени использования');
+  const timeSinceMix = toDecimal(timeSinceMixH, 'значение t1');
 
   if (volume.units < 0n) {
     throw new CalcError('CALCULATION_ERROR', 'Объём не может быть отрицательным.');
@@ -245,13 +271,17 @@ export function checkVolumeAndTime(volumeM3, useTimeH) {
       'Время использования не может быть отрицательным.',
     );
   }
+  if (timeSinceMix.units < 0n) {
+    throw new CalcError('CALCULATION_ERROR', 'Время t1 не может быть отрицательным.');
+  }
+  const totalTime = addDecimals(timeSinceMix, useTime);
   if (
     compareWithInteger(volume, MAX_VOLUME_M3) > 0 &&
-    compareWithInteger(useTime, MAX_USE_TIME_H) > 0
+    compareWithInteger(totalTime, MAX_TOTAL_TIME_H) > 0
   ) {
     throw new CalcError(
       'VOLUME_TIME_RESTRICTION',
-      'Остаток бетона отправить в блоки.',
+      'Остаток бетона лучше отправить в блоки.',
     );
   }
 }
@@ -261,11 +291,18 @@ export function checkVolumeAndTime(volumeM3, useTimeH) {
  * @param {unknown} target
  * @param {unknown} volumeM3
  * @param {unknown} useTimeH
+ * @param {unknown} [timeSinceMixH]
  * @returns {'down' | 'equal' | 'up'}
  */
-export function validateRequest(source, target, volumeM3, useTimeH) {
+export function validateRequest(
+  source,
+  target,
+  volumeM3,
+  useTimeH,
+  timeSinceMixH = '0',
+) {
   const direction = checkUpgrade(source, target);
-  checkVolumeAndTime(volumeM3, useTimeH);
+  checkVolumeAndTime(volumeM3, useTimeH, timeSinceMixH);
   return direction;
 }
 
@@ -365,7 +402,8 @@ export function calculateCementVolume(massKg) {
 
 /**
  * Проверить запрос и выполнить полный расчёт.
- * t1 фиксируется в результате, но не влияет на m1 и проверки допустимости.
+ * t1 фиксируется в результате и входит в проверку суммарного времени,
+ * но не влияет на m1.
  *
  * @param {{
  *   source: unknown,
@@ -382,16 +420,18 @@ export function calculate({
   timeSinceMixH,
   useTimeH,
 }) {
-  const direction = validateRequest(source, target, volumeM3, useTimeH);
+  const direction = validateRequest(
+    source,
+    target,
+    volumeM3,
+    useTimeH,
+    timeSinceMixH,
+  );
   const sourceValue = ensureClass(source);
   const targetValue = ensureClass(target);
   const volume = toDecimal(volumeM3, 'значение объёма');
   const timeSinceMix = toDecimal(timeSinceMixH, 'значение t1');
   const useTime = toDecimal(useTimeH, 'значение t2');
-
-  if (timeSinceMix.units < 0n) {
-    throw new CalcError('CALCULATION_ERROR', 'Время t1 не может быть отрицательным.');
-  }
 
   const rawMass = rawCementMassValue(sourceValue, targetValue, volumeM3);
   const cementMassKg = calculateCementMass(

@@ -1,7 +1,6 @@
 import {
   CLASSES,
   CalcError,
-  MAX_STEPS_UP,
   VOLUME_ERROR,
   calculate,
   checkUpgrade,
@@ -150,18 +149,21 @@ function syncClassButtons(grid, selectedValue) {
 function updateTargetAvailability() {
   if (state.source === null) return;
 
-  const sourceIndex = CLASSES.indexOf(state.source);
   for (const button of document
     .getElementById('target-grid')
     .querySelectorAll('.class-button')) {
-    const targetIndex = CLASSES.indexOf(Number(button.dataset.value));
-    const unavailable = targetIndex - sourceIndex > MAX_STEPS_UP;
-    button.disabled = unavailable;
-    if (unavailable) {
-      button.title = 'Выше исходного класса более чем на 3 ступени';
-    } else {
-      button.removeAttribute('title');
+    let unavailableReason = '';
+    try {
+      checkUpgrade(state.source, Number(button.dataset.value));
+    } catch (error) {
+      if (!(error instanceof CalcError)) throw error;
+      unavailableReason = error.message;
     }
+
+    button.disabled = Boolean(unavailableReason);
+    if (unavailableReason) {
+      button.title = unavailableReason;
+    } else button.removeAttribute('title');
   }
 }
 
@@ -549,6 +551,11 @@ document
 document.getElementById('edit-t2-button').addEventListener('click', () => {
   state.failure = null;
   state.view = 5;
+  renderView();
+});
+document.getElementById('edit-t1-button').addEventListener('click', () => {
+  state.failure = null;
+  state.view = 3;
   renderView();
 });
 backButton.addEventListener('click', goBack);

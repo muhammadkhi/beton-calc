@@ -150,7 +150,7 @@
           ></div>
           <p class="rule-note" id="target-rule">
             <span class="rule-arrow" aria-hidden="true">↑</span>
-            <span>Вверх — не более чем на 3 класса. Вниз и на равный класс — без ограничения.</span>
+            <span>Вверх — не более чем на 3 класса и не на B50, B55 или B60. Вниз и на равный класс — без ограничения.</span>
           </p>
           <p class="field-error" id="target-error" role="alert" hidden></p>
         </section>
@@ -182,7 +182,7 @@
               <p class="field-error" id="t2-error" role="alert" hidden></p>
             </div>
             <p class="rule-note rule-note--compact" id="t2-rule">
-              Доработка запрещена, если одновременно V &gt; 2 м³ и t2 &gt; 6 ч.
+              Доработка запрещена, если одновременно V &gt; 2 м³ и t1 + t2 &gt; 6 ч.
             </p>
             <button type="submit" class="primary-button">Рассчитать</button>
           </form>
@@ -236,6 +236,7 @@
             <div class="failure-icon" aria-hidden="true">!</div>
             <p class="failure-message" id="failure-message"></p>
             <button type="button" id="edit-t2-button" class="primary-button">Исправить время t2</button>
+            <button type="button" id="edit-t1-button" class="secondary-button">Исправить время t1</button>
             <button type="button" id="restart-error-button" class="secondary-button">Начать заново</button>
           </div>
         </section>
