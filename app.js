@@ -286,7 +286,7 @@ function renderResult() {
   if (!result) return;
 
   resultMass.textContent = result.cementMassKg.toString();
-  resultVolume.textContent = `${result.cementVolumeM3} м³`;
+  resultVolume.textContent = `${result.cementVolumeL} л`;
   resultNone.hidden = result.cementRequired;
   resultNoneClass.textContent = classLabel(result.target);
 

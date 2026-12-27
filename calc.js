@@ -11,7 +11,8 @@ export const CLASSES = Object.freeze([
   7.5, 10, 12.5, 15, 20, 22.5, 25, 30, 35, 40, 45, 50, 55, 60,
 ]);
 
-export const CEMENT_BULK_DENSITY = 31;
+// Насыпная плотность цемента, кг/л. V1 = m1 / 3.1, результат — в литрах.
+export const CEMENT_BULK_DENSITY = 3.1;
 export const MAX_STEPS_UP = 3;
 export const MAX_VOLUME_M3 = 2;
 export const MAX_TOTAL_TIME_H = 6;
@@ -403,7 +404,7 @@ export function calculateCementMass(source, target, volumeM3) {
 }
 
 /**
- * Рассчитать V1 = m1 / 31, округляя вверх до двух знаков после запятой.
+ * Рассчитать V1 = m1 / 3.1 в литрах, округляя вверх до двух знаков после запятой.
  * @param {unknown} massKg
  * @returns {string}
  */
@@ -417,8 +418,11 @@ export function calculateCementVolume(massKg) {
   }
   if (mass.units === 0n) return '0';
 
-  const numerator = mass.units * 100n;
-  const denominator = BigInt(CEMENT_BULK_DENSITY) * 10n ** BigInt(mass.scale);
+  // V1 = m1 / плотность, л. Плотность 3.1 кг/л храним как 31/10,
+  // поэтому делим точно через BigInt и округляем вверх до сотых.
+  const density = toDecimal(CEMENT_BULK_DENSITY, 'насыпная плотность цемента');
+  const numerator = mass.units * 100n * 10n ** BigInt(density.scale);
+  const denominator = density.units * 10n ** BigInt(mass.scale);
   const cents = (numerator + denominator - 1n) / denominator;
   return formatScaled(cents, 2);
 }
@@ -462,7 +466,7 @@ export function calculate({
     targetValue,
     volumeM3,
   );
-  const cementVolumeM3 = calculateCementVolume(cementMassKg);
+  const cementVolumeL = calculateCementVolume(cementMassKg);
 
   return {
     source: sourceValue,
@@ -474,7 +478,7 @@ export function calculate({
     stepsUp: stepsUp(sourceValue, targetValue),
     rawCementMassKg: formatScaled(rawMass.units, rawMass.scale),
     cementMassKg,
-    cementVolumeM3,
+    cementVolumeL,
     cementRequired: cementMassKg > 0n,
   };
 }
