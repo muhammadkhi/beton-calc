@@ -1,0 +1,10 @@
+{
+  "name": "beton-dorabotka-miniapp",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Статический Telegram Mini App для расчёта доработки бетона",
+  "scripts": {
+    "test": "node tests/calc.test.mjs"
+  }
+}

@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#eef2f5">
+  <meta name="description" content="Калькулятор дополнительного цемента для доработки остатка возвращённого бетона.">
+  <title>Доработка бетона — калькулятор</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='13' fill='%231b6fa8'/%3E%3Cpath d='M24 8l13 7v18l-13 7-13-7V15zM11 15l13 7 13-7M24 22v18' fill='none' stroke='%23fff' stroke-width='2.5' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <script>
+    document.documentElement.dataset.theme =
+      window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+        ? 'dark'
+        : 'light';
+  </script>
+  <script
+    src="https://telegram.org/js/telegram-web-app.js"
+    async
+    onload="window.dispatchEvent(new Event('telegram-sdk-ready'))"
+  ></script>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="page">
+    <header class="hero">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32" width="26" height="26" fill="none">
+          <path d="M16 3.5 28 10v12l-12 6.5L4 22V10L16 3.5Z" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round"/>
+          <path d="M4.5 10.3 16 17l11.5-6.7M16 17v11" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="hero-copy">
+        <p class="eyebrow">Помощник технолога</p>
+        <h1>Доработка бетона</h1>
+      </div>
+    </header>
+
+    <main class="card" id="app">
+      <div class="card-top">
+        <div class="progress-head">
+          <span class="progress-step" id="progress-step">Шаг 1 из 5</span>
+          <span class="progress-topic" id="progress-topic">Исходный класс</span>
+        </div>
+        <div
+          class="progress-track"
+          id="progress-track"
+          role="progressbar"
+          aria-label="Готовность расчёта"
+          aria-valuemin="1"
+          aria-valuemax="5"
+          aria-valuenow="1"
+          aria-valuetext="Шаг 1 из 5"
+        >
+          <span class="progress-segment"></span>
+          <span class="progress-segment"></span>
+          <span class="progress-segment"></span>
+          <span class="progress-segment"></span>
+          <span class="progress-segment"></span>
+        </div>
+      </div>
+
+      <div class="card-body">
+        <button type="button" id="back-button" class="back-button" aria-label="Вернуться на предыдущий шаг" hidden>
+          <span aria-hidden="true">←</span>
+          <span>Назад</span>
+        </button>
+
+        <section class="step" id="step-1" data-step="1" aria-labelledby="step-1-title">
+          <h2 class="step-title" id="step-1-title" tabindex="-1">Исходный класс</h2>
+          <p class="step-lead">
+            Выберите класс исходного остатка бетона <strong>B1</strong>.
+          </p>
+          <div
+            class="class-grid"
+            id="source-grid"
+            role="group"
+            aria-label="Исходный класс бетона"
+          ></div>
+        </section>
+
+        <section class="step" id="step-2" data-step="2" aria-labelledby="step-2-title" hidden>
+          <h2 class="step-title" id="step-2-title" tabindex="-1">Объём остатка</h2>
+          <p class="step-lead">
+            Введите объём остатка <strong>V</strong> в кубических метрах.
+          </p>
+          <form id="volume-form" novalidate>
+            <div class="field">
+              <label class="field-label" for="volume-input">Объём остатка, м³</label>
+              <div class="input-wrap">
+                <input
+                  class="number-input"
+                  id="volume-input"
+                  name="volume"
+                  type="text"
+                  inputmode="decimal"
+                  autocomplete="off"
+                  enterkeyhint="next"
+                  placeholder="Например, 1,5"
+                  aria-describedby="volume-hint volume-error"
+                >
+                <span class="input-unit" aria-hidden="true">м³</span>
+              </div>
+              <p class="field-hint" id="volume-hint">Можно вводить с точкой или запятой: 1.5 или 1,5.</p>
+              <p class="field-error" id="volume-error" role="alert" hidden></p>
+            </div>
+            <button type="submit" class="primary-button">Далее</button>
+          </form>
+        </section>
+
+        <section class="step" id="step-3" data-step="3" aria-labelledby="step-3-title" hidden>
+          <h2 class="step-title" id="step-3-title" tabindex="-1">Время с момента изготовления</h2>
+          <p class="step-lead">
+            Введите время <strong>t1</strong> — сколько часов прошло с момента изготовления остатка.
+          </p>
+          <form id="t1-form" novalidate>
+            <div class="field">
+              <label class="field-label" for="t1-input">Время t1, часов</label>
+              <div class="input-wrap">
+                <input
+                  class="number-input"
+                  id="t1-input"
+                  name="time_since_mix"
+                  type="text"
+                  inputmode="decimal"
+                  autocomplete="off"
+                  enterkeyhint="next"
+                  placeholder="Например, 2"
+                  aria-describedby="t1-hint t1-error"
+                >
+                <span class="input-unit" aria-hidden="true">ч</span>
+              </div>
+              <p class="field-hint" id="t1-hint">Введите 0 или больше, например 2 или 2,5.</p>
+              <p class="field-error" id="t1-error" role="alert" hidden></p>
+            </div>
+            <button type="submit" class="primary-button">Далее</button>
+          </form>
+        </section>
+
+        <section class="step" id="step-4" data-step="4" aria-labelledby="step-4-title" hidden>
+          <h2 class="step-title" id="step-4-title" tabindex="-1">Целевой класс</h2>
+          <p class="step-lead">
+            Выберите класс бетона <strong>B2</strong>, до которого нужно доработать остаток.
+          </p>
+          <div
+            class="class-grid"
+            id="target-grid"
+            role="group"
+            aria-label="Целевой класс бетона"
+          ></div>
+          <p class="rule-note" id="target-rule">
+            <span class="rule-arrow" aria-hidden="true">↑</span>
+            <span>Вверх — не более чем на 3 класса. Вниз и на равный класс — без ограничения.</span>
+          </p>
+          <p class="field-error" id="target-error" role="alert" hidden></p>
+        </section>
+
+        <section class="step" id="step-5" data-step="5" aria-labelledby="step-5-title" hidden>
+          <h2 class="step-title" id="step-5-title" tabindex="-1">Время использования</h2>
+          <p class="step-lead">
+            Введите планируемое время использования доработанного бетона
+            <strong>t2</strong> в часах — дорога и насос.
+          </p>
+          <form id="t2-form" novalidate>
+            <div class="field">
+              <label class="field-label" for="t2-input">Время t2, часов</label>
+              <div class="input-wrap">
+                <input
+                  class="number-input"
+                  id="t2-input"
+                  name="use_time"
+                  type="text"
+                  inputmode="decimal"
+                  autocomplete="off"
+                  enterkeyhint="done"
+                  placeholder="Например, 3"
+                  aria-describedby="t2-hint t2-error t2-rule"
+                >
+                <span class="input-unit" aria-hidden="true">ч</span>
+              </div>
+              <p class="field-hint" id="t2-hint">Введите 0 или больше, например 3 или 3,5.</p>
+              <p class="field-error" id="t2-error" role="alert" hidden></p>
+            </div>
+            <p class="rule-note rule-note--compact" id="t2-rule">
+              Доработка запрещена, если одновременно V &gt; 2 м³ и t2 &gt; 6 ч.
+            </p>
+            <button type="submit" class="primary-button">Рассчитать</button>
+          </form>
+        </section>
+
+        <section class="step" id="step-result" data-step="result" aria-labelledby="result-title" hidden>
+          <h2 class="step-title" id="result-title" tabindex="-1">Расчёт готов</h2>
+
+          <div id="result-success">
+            <div class="result-hero">
+              <p class="result-label">Дополнительный цемент</p>
+              <p class="result-value">
+                <span id="result-mass">0</span><span class="result-unit">кг</span>
+              </p>
+            </div>
+            <p class="result-volume">
+              Объём цемента: <strong id="result-volume">0 м³</strong>
+            </p>
+            <p class="result-none" id="result-none" hidden>
+              Дополнительный цемент не требуется — бетон уже соответствует
+              целевому классу <strong id="result-none-class"></strong>.
+            </p>
+
+            <dl class="details">
+              <div class="detail-row">
+                <dt>Исходный класс</dt>
+                <dd id="detail-source"></dd>
+              </div>
+              <div class="detail-row">
+                <dt>Целевой класс</dt>
+                <dd id="detail-target"></dd>
+              </div>
+              <div class="detail-row">
+                <dt>Объём остатка</dt>
+                <dd id="detail-volume"></dd>
+              </div>
+              <div class="detail-row">
+                <dt>Время остатка t1</dt>
+                <dd id="detail-t1"></dd>
+              </div>
+              <div class="detail-row">
+                <dt>Время использования t2</dt>
+                <dd id="detail-t2"></dd>
+              </div>
+            </dl>
+
+            <button type="button" id="restart-button" class="primary-button">Рассчитать ещё раз</button>
+          </div>
+
+          <div id="result-failure" hidden>
+            <div class="failure-icon" aria-hidden="true">!</div>
+            <p class="failure-message" id="failure-message"></p>
+            <button type="button" id="edit-t2-button" class="primary-button">Исправить время t2</button>
+            <button type="button" id="restart-error-button" class="secondary-button">Начать заново</button>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <footer class="page-footer">
+      Расчёт выполняется прямо на вашем устройстве.
+    </footer>
+  </div>
+
+  <noscript>
+    <p class="noscript-note">Для работы калькулятора нужно включить JavaScript.</p>
+  </noscript>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
